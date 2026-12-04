@@ -681,6 +681,53 @@ class TestGemCommandsUpdateCommand < Gem::TestCase
     assert_equal true, @cmd.update_rubygems_arguments.include?("--silent")
   end
 
+  def test_execute_system_exits_nonzero_when_setup_fails
+    spec_fetcher do |fetcher|
+      fetcher.download "rubygems-update", 9 do |s|
+        s.files = %w[setup.rb]
+        setup = File.join(s.gem_dir, "setup.rb")
+        FileUtils.mkdir_p File.dirname(setup)
+        File.write setup, "exit 1\n"
+      end
+    end
+
+    @cmd.options[:args]          = []
+    @cmd.options[:system]        = true
+
+    error = assert_raise Gem::MockGemUi::TermError do
+      use_ui @ui do
+        @cmd.execute
+      end
+    end
+
+    assert_equal 1, error.exit_code
+    refute_includes @ui.output, "RubyGems system software updated"
+  end
+
+  def test_execute_system_silent_exits_nonzero_when_setup_fails
+    spec_fetcher do |fetcher|
+      fetcher.download "rubygems-update", 9 do |s|
+        s.files = %w[setup.rb]
+        setup = File.join(s.gem_dir, "setup.rb")
+        FileUtils.mkdir_p File.dirname(setup)
+        File.write setup, "exit 1\n"
+      end
+    end
+
+    @cmd.options[:args]          = []
+    @cmd.options[:system]        = true
+    @cmd.options[:silent] = true
+
+    error = assert_raise Gem::MockGemUi::TermError do
+      use_ui @ui do
+        @cmd.execute
+      end
+    end
+
+    assert_equal 1, error.exit_code
+    assert_empty @ui.output
+  end
+
   def test_execute_system_silent
     spec_fetcher do |fetcher|
       fetcher.download "rubygems-update", 9 do |s|

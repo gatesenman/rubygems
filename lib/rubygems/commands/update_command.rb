@@ -267,9 +267,11 @@ command to remove old versions.
         system(*Shellwords.split(Gem.ruby), "--disable-gems", "setup.rb", *args)
       end
 
-      unless options[:silent]
-        say "RubyGems system software updated" if installed
+      unless installed
+        terminate_interaction 1
       end
+
+      say "RubyGems system software updated" unless options[:silent]
     end
   end
 
